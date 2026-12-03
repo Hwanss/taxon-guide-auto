@@ -6,3 +6,5 @@ Run date: 2026-11-23. Trigger a fail-closed preview. Never write live WordPress 
 
 
 2026-11-28: Retry read-only preview after empty URL and credential diagnostic fix (9595593ff80a6f14c5b446e05ff2250553e2a928). No WordPress write authorized by this trigger.
+
+2026-12-03: Refresh authenticated backup and read-only preview before guarded application; no write.
