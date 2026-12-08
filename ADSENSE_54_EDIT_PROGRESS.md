@@ -289,3 +289,9 @@
 - OpenSEO 무료 URL Inspection으로 https://taxonguru.com/corpse-flower-giant-stinker/ 를 오늘 실제 재조회: NEUTRAL, URL is unknown to Google, robots/indexing/fetch/mobile 모두 unspecified. 11/11 미인지 상태와 동일. 저장 색인 결과로 실시간 크롤링 아님. https://search.google.com/search-console/inspect?resource_id=https://taxonguru.com/&id=ltfh-wel_hdGeybZxnkohg&utm_medium=link&utm_source=api
 - 공개 방문자 본문 오늘 크롤링 열람 성공, 기존 두 문장 위험 후보 잔존. 익명 REST /wp-json/wp/v2/posts/24 접근 불가. 추가 진단: WordPress.com 연결 계정의 taxonguru.com 검색 결과 편집 가능 사이트 0개. 이는 기존 서버의 application password 또는 Actions 인증 실패를 입증하지 않으며 해당 연결 경로로 편집할 수 없다는 근거임.
 - 기존 Actions #42941322886 artifact 2개 expired=false 재확인. 신규 백업이나 프리뷰가 아님. 최신 전체 Actions 목록/로그 신규 확인은 미완료. WP 변경 0, 신규 백업/프리뷰 0, 새 출처 판정 0. 안전 게이트 유지. AdSense 관리자 미확인, 재신청 보류. 유료 분석/자동발행/초안 공개 없음.
+
+
+## 2026-12-09 — 타이탄 아룸 KO 실제 적용 증빙 확인
+
+- 12/8 KST 실행 [47940738858](https://github.com/Hwanss/taxon-guide-auto/actions/runs/47940738858), job 147053281550 로그 직접 확인: `TITAN_CLAIM_APPLY: true`, `TITAN_EXPECTED: {"24":"2026-11-11T10:20:38"}`, `PREVIEW_OK` 및 `LIVE_UPDATED_AND_VERIFIED`. ID24 기존 문구 1회 최소 교체, ref 9, 이미지 2, publish 및 slug 유지, 인증 원문 재조회 일치 및 공개 HTTP 200/새 문구 확인을 실행 코드가 요구함. 실제 적용 커밋 21a9039e483c6cca8c4e72f053287384edb409eb. [원본/프리뷰/결과 artifact](https://github.com/Hwanss/taxon-guide-auto/actions/runs/47940738858/artifacts/16113868451), 4파일 16635 bytes, expired=false. 사전 읽기 전용 실행 47071636626 및 artifact 15701422964는 기존 기록 참조.
+- main workflow 직접 조회: TITAN_CLAIM_APPLY=false, TITAN_EXPECTED={} 복구 확인. 12/9 웹 방문자 수집은 지난주 캐시로 이전 문구를 반환하므로 현재 회귀 증거 아님. 익명 REST 도구 접근 실패. 오늘 독립 실시간 재검증 미완료. 영어 글 및 전체 품질 검토 미완료. 재신청 보류.
