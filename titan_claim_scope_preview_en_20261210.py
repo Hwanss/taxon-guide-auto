@@ -23,34 +23,32 @@ def main():
   raise RuntimeError("Missing WordPress credentials in workflow environment")
  S.auth=(os.environ["WP_USER"],os.environ["WP_APP_PASSWORD"])
  EXPECTED=json.loads(os.getenv("TITAN_EXPECTED","{}"))
- p=wp(787,params={"context":"edit"})
+ q=S.get(f"{SITE}/wp-json/wp/v2/posts",params={"slug":"understanding-amorphophallus-titanum-titan-arum","context":"edit","status":"publish"},timeout=60)
+ q.raise_for_status(); matches=q.json()
+ if len(matches)!=1:raise RuntimeError("English Titan slug not unique")
+ pid=matches[0]["id"]
+ p=wp(pid,params={"context":"edit"})
+ if p["slug"]!="understanding-amorphophallus-titanum-titan-arum":raise RuntimeError("slug mismatch")
+ print("TITAN_EN_ID="+str(pid),flush=True)
  raw=p.get("content",{}).get("raw")
- if p.get("status")!="publish" or not raw:raise RuntimeError("post 787 not editable published raw")
- (OUT/"original_787.json").write_text(json.dumps(p,ensure_ascii=False,indent=2))
- if raw.count(OLD)!=1:raise RuntimeError(f"exact English claim not unique: {raw.count(OLD)}")
+ if p.get("status")!="publish" or not raw:raise RuntimeError("English Titan post not editable published raw")
+ (OUT/"original_en.json").write_text(json.dumps(p,ensure_ascii=False,indent=2))
+ if raw.count(OLD)!=1:
+  candidates=[str(t) for t in BeautifulSoup(raw,"html.parser").find_all("p") if "tissue culture" in t.get_text().lower()]
+  (OUT/"claim_candidates.json").write_text(json.dumps(candidates,ensure_ascii=False,indent=2))
+  raise RuntimeError(f"exact English claim not unique: {raw.count(OLD)}")
  if not all(x in raw for x in ('ref-4','ref-5')):raise RuntimeError("source anchors changed")
  if not all(x in raw for x in ("10.29244/jhi.15.3.133-139","10.17660/actahortic.1988.226.5")):
   raise RuntimeError("primary research links changed")
  changed=raw.replace(OLD,NEW,1)
  if refs(raw)!=refs(changed) or imgs(raw)!=imgs(changed):raise RuntimeError("refs/images changed")
  if re.findall(r'<h[1-6]\b',raw,re.I)!=re.findall(r'<h[1-6]\b',changed,re.I):raise RuntimeError("headings changed")
- (OUT/"proposed_787.html").write_text(changed)
- preview={"result":"PREVIEW_OK","apply":APPLY,"id":787,"modified":p["modified"],"slug":p["slug"],"status":p["status"],"old_count":1,"refs":len(refs(raw)),"images":len(imgs(raw))}
+ (OUT/"proposed_en.html").write_text(changed)
+ preview={"result":"PREVIEW_OK","apply":APPLY,"id":pid,"modified":p["modified"],"slug":p["slug"],"status":p["status"],"old_count":1,"refs":len(refs(raw)),"images":len(imgs(raw))}
  (OUT/"preview.json").write_text(json.dumps(preview,ensure_ascii=False,indent=2))
  print("TITAN_PREVIEW="+json.dumps(preview,ensure_ascii=False),flush=True)
  if APPLY:raise RuntimeError("English preview only; separate reviewed application required")
- if not APPLY:return
- if EXPECTED!={"787":p["modified"]}:raise RuntimeError("prior preview timestamp mismatch")
- updated=wp(787,"POST",json={"content":changed})
- after=wp(787,params={"context":"edit"})
- if after.get("content",{}).get("raw")!=changed or after["slug"]!=p["slug"] or after["status"]!="publish":
-  raise RuntimeError("readback/slug/status mismatch")
- pub=requests.get(p["link"],timeout=50)
- if pub.status_code!=200 or NEW not in BeautifulSoup(pub.text,"html.parser").get_text(" ",strip=True):
-  raise RuntimeError("public 200 or new text missing")
- preview["result"]="LIVE_UPDATED_AND_VERIFIED"
- (OUT/"result.json").write_text(json.dumps(preview,ensure_ascii=False,indent=2))
- print("TITAN_RESULT="+json.dumps(preview,ensure_ascii=False),flush=True)
+ return
 if __name__=="__main__":
  try:
   main()
