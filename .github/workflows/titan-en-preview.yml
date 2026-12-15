@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['TITAN_EN_PREVIEW_TRIGGER.md', '.github/workflows/titan-en-preview.yml']
+    paths: ['TITAN_EN_PREVIEW_TRIGGER.md']
 jobs:
   preview:
     runs-on: ubuntu-latest
@@ -22,8 +22,8 @@ jobs:
           WP_SITE_URL: ${{ vars.WP_SITE_URL }}
           WP_USER: ${{ secrets.WP_USER }}
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
-          TITAN_CLAIM_APPLY: ${{ github.event_name == 'push' && github.event.head_commit.message == 'Apply reviewed English Titan 864 once' && 'true' || 'false' }}
-          TITAN_EXPECTED: '{"864":"2026-11-11T10:20:45"}'
+          TITAN_CLAIM_APPLY: 'false'
+          TITAN_EXPECTED: '{}'
         run: python titan_claim_scope_preview_en_20261210.py
       - name: Archive original and guarded preview
         if: always()
