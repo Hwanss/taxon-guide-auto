@@ -47,7 +47,23 @@ def main():
  preview={"result":"PREVIEW_OK","apply":APPLY,"id":pid,"modified":p["modified"],"slug":p["slug"],"status":p["status"],"old_count":1,"refs":len(refs(raw)),"images":len(imgs(raw))}
  (OUT/"preview.json").write_text(json.dumps(preview,ensure_ascii=False,indent=2))
  print("TITAN_PREVIEW="+json.dumps(preview,ensure_ascii=False),flush=True)
- if APPLY:raise RuntimeError("English preview only; separate reviewed application required")
+ if APPLY:
+  if pid!=864 or EXPECTED!={"864":"2026-11-11T10:20:45"} or p["modified"]!=EXPECTED[str(pid)] or len(refs(raw))!=9 or len(imgs(raw))!=2:
+   raise RuntimeError("Reviewed preview identity or baseline mismatch")
+  latest=wp(pid,params={"context":"edit"})
+  if latest["modified"]!=p["modified"] or latest["content"]["raw"]!=raw or latest["status"]!=p["status"] or latest["slug"]!=p["slug"]:
+   raise RuntimeError("Concurrent change detected")
+  wp(pid,method="POST",json={"content":changed})
+  after=wp(pid,params={"context":"edit"})
+  if after["content"]["raw"]!=changed or after["status"]!=p["status"] or after["slug"]!=p["slug"]:
+   raise RuntimeError("Write attempted; authenticated verification failed")
+  public=requests.get(p["link"],params={"verify_revision":after["modified"]},timeout=60)
+  public_text=BeautifulSoup(public.text,"html.parser").get_text(" ",strip=True)
+  if public.status_code!=200 or NEW not in public_text or OLD in public_text:
+   raise RuntimeError("Write attempted; public verification failed")
+  result={"result":"LIVE_UPDATED_AND_VERIFIED","id":pid,"before":p["modified"],"after":after["modified"],"refs":len(refs(after["content"]["raw"])),"images":len(imgs(after["content"]["raw"])),"status":after["status"],"slug":after["slug"],"http":public.status_code}
+  (OUT/"result.json").write_text(json.dumps(result,indent=2))
+  print(json.dumps(result),flush=True)
  return
 if __name__=="__main__":
  try:
@@ -58,7 +74,7 @@ if __name__=="__main__":
   message=str(exc)
   if any(token in message.lower() for token in ("password", "authorization", "token", "secret")):
    message="redacted authentication or secret-related error"
-  failure={"result":"BLOCKED_NO_WRITE","error_type":type(exc).__name__,"reason":message[:500]}
+  failure={"result":"FAILED_CHECK_WRITE_STATUS","error_type":type(exc).__name__,"reason":message[:500]}
   (OUT/"failure.json").write_text(json.dumps(failure,ensure_ascii=False,indent=2))
   print("TITAN_BLOCKED="+json.dumps(failure,ensure_ascii=False),flush=True)
   raise SystemExit(1)
