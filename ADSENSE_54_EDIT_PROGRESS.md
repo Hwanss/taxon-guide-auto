@@ -295,3 +295,9 @@
 
 - 12/8 KST 실행 [47940738858](https://github.com/Hwanss/taxon-guide-auto/actions/runs/47940738858), job 147053281550 로그 직접 확인: `TITAN_CLAIM_APPLY: true`, `TITAN_EXPECTED: {"24":"2026-11-11T10:20:38"}`, `PREVIEW_OK` 및 `LIVE_UPDATED_AND_VERIFIED`. ID24 기존 문구 1회 최소 교체, ref 9, 이미지 2, publish 및 slug 유지, 인증 원문 재조회 일치 및 공개 HTTP 200/새 문구 확인을 실행 코드가 요구함. 실제 적용 커밋 21a9039e483c6cca8c4e72f053287384edb409eb. [원본/프리뷰/결과 artifact](https://github.com/Hwanss/taxon-guide-auto/actions/runs/47940738858/artifacts/16113868451), 4파일 16635 bytes, expired=false. 사전 읽기 전용 실행 47071636626 및 artifact 15701422964는 기존 기록 참조.
 - main workflow 직접 조회: TITAN_CLAIM_APPLY=false, TITAN_EXPECTED={} 복구 확인. 12/9 웹 방문자 수집은 지난주 캐시로 이전 문구를 반환하므로 현재 회귀 증거 아님. 익명 REST 도구 접근 실패. 오늘 독립 실시간 재검증 미완료. 영어 글 및 전체 품질 검토 미완료. 재신청 보류.
+
+
+## 2026-12-16 — 영어 타이탄 아룸 실제 적용 검증
+
+- ID864 (영어 타이탄 아룸, ID787 아님): [실제 적용 #49669579590](https://github.com/Hwanss/taxon-guide-auto/actions/runs/49669579590), job 152989781673 성공. `LIVE_UPDATED_AND_VERIFIED`, modified 2026-11-11T10:20:45 → 2026-12-16T08:02:39, refs 9, images 2, publish 및 slug 유지, 공개 HTTP 200 및 새 문장 확인. 원문/프리뷰/결과 4파일 [artifact 16940363992](https://github.com/Hwanss/taxon-guide-auto/actions/runs/49669579590/artifacts/16940363992), SHA256 4122a4363654cf96c9a331f12b2acd54a364c3ede19312482f4418c788cde11d. 기존 별도 프리뷰 #48893502035 이후 적용. main의 `.github/workflows/titan-en-preview.yml` 실제 조회 결과 APPLY=false, EXPECTED={} 복구 확인. 한국어 ID24와 영어 ID864 조직배양 범위 정정 완료, 반복 적용 금지.
+- 별도 웹 검색은 영어 페이지의 오래된 크롤 사본만 반환, 익명 REST 직접 접근 실패. 최신 공개 검증은 위 실행 로그에 근거하며 독립 재조회는 미완료. 해당 사본에서 [9] 뒤 문장부호/공백 누락 후보 발견, 최신 raw 확인 전 수정 금지. 출처 68개/이미지 108개 전체 검증, 최신 GSC 및 AdSense 관리자 상태 미완료. 재신청 보류.
