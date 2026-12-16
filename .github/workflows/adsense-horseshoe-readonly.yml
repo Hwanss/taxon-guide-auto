@@ -1,0 +1,42 @@
+name: TaxonGuru horseshoe crab evidence backup
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/adsense-horseshoe-readonly.yml']
+  workflow_dispatch:
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Fetch authenticated originals without writes
+        env:
+          WP_SITE_URL: ${{ vars.WP_SITE_URL }}
+          WP_USER: ${{ secrets.WP_USER }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+        run: |
+          mkdir -p evidence
+          python - <<'PY'
+          import os,json,urllib.request,base64,hashlib
+          from pathlib import Path
+          site=(os.getenv('WP_SITE_URL') or 'https://taxonguru.com').rstrip('/')
+          assert site.startswith('https://')
+          auth=base64.b64encode((os.environ['WP_USER']+':'+os.environ['WP_APP_PASSWORD']).encode()).decode()
+          for pid in (146,763):
+              req=urllib.request.Request(f'{site}/wp-json/wp/v2/posts/{pid}?context=edit',headers={'Authorization':'Basic '+auth,'User-Agent':'TaxonGuruEvidence/1'})
+              with urllib.request.urlopen(req,timeout=60) as r:
+                  p=json.load(r)
+              assert p['id']==pid and p['status']=='publish' and p['content']['raw']
+              data=json.dumps(p,ensure_ascii=False,indent=2).encode()
+              Path(f'evidence/{pid}.json').write_bytes(data)
+              print(json.dumps({'id':pid,'modified':p['modified'],'slug':p['slug'],'sha256':hashlib.sha256(data).hexdigest()}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: horseshoe-authenticated-originals
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 90
