@@ -19,7 +19,7 @@ jobs:
           WP_SITE_URL: ${{ vars.WP_SITE_URL }}
           WP_USER: ${{ secrets.WP_USER }}
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
-          APPLY: 'true'
+          APPLY: 'false'
         run: |
           python - <<'PY'
           import os,json,hashlib,base64,re,urllib.request,urllib.parse,difflib,time
