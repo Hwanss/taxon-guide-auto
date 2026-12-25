@@ -1,0 +1,91 @@
+name: TaxonGuru horseshoe crab source correction
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/adsense-horseshoe-correction.yml']
+concurrency:
+  group: taxonguru-adsense-recovery
+  cancel-in-progress: false
+jobs:
+  correction:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Back up and verify bounded source corrections
+        env:
+          WP_SITE_URL: ${{ vars.WP_SITE_URL }}
+          WP_USER: ${{ secrets.WP_USER }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+          APPLY: 'false'
+        run: |
+          python - <<'PY'
+          import os,json,hashlib,base64,re,urllib.request,urllib.parse,difflib,time
+          from pathlib import Path
+          site=(os.getenv("WP_SITE_URL") or "https://taxonguru.com").rstrip("/")
+          assert urllib.parse.urlparse(site).hostname in ("taxonguru.com","www.taxonguru.com") and site.startswith("https://")
+          auth=base64.b64encode((os.environ["WP_USER"]+":"+os.environ["WP_APP_PASSWORD"]).encode()).decode()
+          root=Path("evidence"); root.mkdir(exist_ok=True)
+          expected={146:("2026-11-06T18:41:46","limulus-polyphemus-horseshoe-crab","b1f15a343bf2a563e8736929b992f376b8c7584d7e7ae8a4602f05a7698e7228","3f7f5e2f664f70313a7b1c8e287e5ec5090003ed6e569ed898dd46b44cd7b8fb"),763:("2026-11-06T18:41:49","atlantic-horseshoe-crab-myths-blue-blood-medicine","1a564b92be1dd227eee13132b62e531776b78d2971e0e31135ac637ce2e6b028","70ede91ef280640e4902aa3238984ad422966f70fd6fef33d3465453844781f0")}
+          reps=json.loads("{\"146\":[[\"어떻게 세균 오염 없이 안전하게 검증되었는지\",\"그람음성균 유래 내독소 오염 여부를 어떻게 검사하는지\"],[\"백신과 주사제의 안전성을 보장하는 과학적 방파제 역할\",\"백신과 주사제의 품질관리에서 내독소 오염 위험을 줄이는 역할\"],[\"오르도비스기 해양 환경에서 미생물 감염에 대응하기 위해 발전한 구리 기반의 헤모시아닌 및 변형세포 체계는 오늘날 인류의 보건 안전을 지키는 핵심 수단으로 작용합니다\",\"지금의 투구게에서 관찰되는 응고 반응은 내독소 검사의 생물학적 기초가 됩니다. 헤모시아닌은 산소 운반 단백질이며, 내독소 검출은 혈구에서 얻은 별도의 응고 단백질에 의존합니다\"],[\"야생 개체군을 보호하면서 고대의 파수꾼과 함께 상생하는 미래로 나아가고 있습니다\",\"야생 투구게의 채혈 의존을 줄일 가능성이 생겼습니다. 실제 개체군 회복 효과는 별도로 확인해야 합니다\"]],\"763\":[[\"a precise diagnostic agent called\",\"an endotoxin-testing reagent called\"],[\"An anatomical design perfected in shallow ocean waters during the Ordovician period produced a specialized immune system that now safeguards human health around the globe\",\"The coagulation response seen in living horseshoe crabs provides the biological basis for endotoxin testing; the oxygen-carrying hemocyanin itself is not the endotoxin-detecting reagent\"],[\"science can now safeguard human health while ensuring this ocean wanderer continues its journey across the tides\",\"manufacturers may reduce their reliance on animal-derived reagents, but the conservation outcome must be measured independently\"]]}")
+          def digest(t): return hashlib.sha256(t.encode()).hexdigest()
+          def api(pid,content=None):
+              url=f"{site}/wp-json/wp/v2/posts/{pid}?context=edit"
+              data=None if content is None else json.dumps({"content":content},ensure_ascii=False).encode()
+              req=urllib.request.Request(url,data=data,headers={"Authorization":"Basic "+auth,"Content-Type":"application/json","User-Agent":"TaxonGuruEditorial/1"},method="GET" if data is None else "POST")
+              with urllib.request.urlopen(req,timeout=90) as r: return json.load(r)
+          def save(name,p): (root/name).write_text(json.dumps(p,ensure_ascii=False,indent=2))
+          def transform(pid,old):
+              new=old
+              for a,b in reps[str(pid)]:
+                  assert new.count(a)==1,(pid,a)
+                  new=new.replace(a,b)
+              for n,oldurl,newurl,label,domain in [(5,"https://www.labconscious.com/green-lab-tips/recombinant-endotoxin-testing","https://doi.org/10.1371/journal.pbio.2006607","Maloney et al. (2018), PLOS Biology","doi.org"),(8,"https://pubmed.ncbi.nlm.nih.gov/27189985/","https://pmc.ncbi.nlm.nih.gov/articles/PMC4521055/","2015 experimental study of coagulation factor B","pmc.ncbi.nlm.nih.gov")]:
+                  marker=f'<li id="ref-{n}">'
+                  pattern=re.compile(re.escape(marker)+r".*?</li>",re.S)
+                  m=pattern.findall(new); assert len(m)==1 and oldurl in m[0]
+                  lang="확인일" if pid==146 else "accessed"
+                  value=f'{marker}<a href="{newurl}" target="_blank" rel="noopener noreferrer">{label}</a> — {domain}, {lang} 2026-12-25</li>'
+                  new=pattern.sub(lambda _:value,new)
+              assert re.findall(r"<img\b[^>]*>",new)==re.findall(r"<img\b[^>]*>",old)
+              assert re.findall(r'id="ref-\d+"',new)==re.findall(r'id="ref-\d+"',old)
+              return new
+          planned={}
+          for pid,(modified,slug,oldhash,newhash) in expected.items():
+              p=api(pid); save(f"{pid}-original.json",p)
+              old=p["content"]["raw"]; assert (p["id"],p["status"],p["slug"],p["modified"],digest(old))==(pid,"publish",slug,modified,oldhash)
+              new=transform(pid,old); assert digest(new)==newhash
+              (root/f"{pid}-preview.diff").write_text("".join(difflib.unified_diff(old.splitlines(True),new.splitlines(True))))
+              planned[pid]=(p,old,new)
+              print("PREVIEW_OK",pid,modified,oldhash,newhash,flush=True)
+          if os.getenv("APPLY")!="true":
+              print("READ_ONLY"); raise SystemExit(0)
+          # The separately verified preview artifact contains the exact same raw hashes and full originals.
+          for pid,(p,old,new) in planned.items():
+              cur=api(pid)
+              assert cur["modified"]==p["modified"] and cur["content"]["raw"]==old and cur["status"]=="publish" and cur["slug"]==p["slug"]
+              out=api(pid,new); save(f"{pid}-write.json",out)
+              check=api(pid); save(f"{pid}-verified.json",check)
+              assert check["content"]["raw"]==new and check["status"]==p["status"] and check["slug"]==p["slug"] and check["featured_media"]==p["featured_media"]
+              link=check["link"]
+              assert urllib.parse.urlparse(link).hostname in ("taxonguru.com","www.taxonguru.com")
+              seen=False
+              for attempt in range(3):
+                  req=urllib.request.Request(link+("&" if "?" in link else "?")+"editorial_check="+str(time.time_ns()),headers={"User-Agent":"TaxonGuruEditorial/1","Cache-Control":"no-cache"})
+                  with urllib.request.urlopen(req,timeout=60) as r:
+                      rendered=r.read().decode("utf-8",errors="replace")
+                      seen=r.status==200 and "10.1371/journal.pbio.2006607" in rendered and "PMC4521055" in rendered and "labconscious.com/green-lab-tips/recombinant-endotoxin-testing" not in rendered
+                  if seen: break
+                  time.sleep(5)
+              assert seen, f"PUBLIC_VERIFICATION_FAILED {pid}"
+              print("LIVE_UPDATED_AND_VERIFIED",pid,check["modified"],digest(new),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: horseshoe-source-correction-${{ github.run_number }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 90
