@@ -1,9 +1,6 @@
 name: TaxonGuru horseshoe crab source correction
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/adsense-horseshoe-correction.yml']
 concurrency:
   group: taxonguru-adsense-recovery
   cancel-in-progress: false
@@ -55,7 +52,10 @@ jobs:
           planned={}
           for pid,(modified,slug,oldhash,newhash) in expected.items():
               p=api(pid); save(f"{pid}-original.json",p)
-              old=p["content"]["raw"]; assert (p["id"],p["status"],p["slug"],p["modified"],digest(old))==(pid,"publish",slug,modified,oldhash)
+              old=p["content"]["raw"]
+              if os.getenv("APPLY")!="true" and (p["id"],p["status"],p["slug"],digest(old))==(pid,"publish",slug,newhash):
+                  print("ALREADY_APPLIED",pid,p["modified"],newhash,flush=True); continue
+              assert (p["id"],p["status"],p["slug"],p["modified"],digest(old))==(pid,"publish",slug,modified,oldhash)
               new=transform(pid,old); assert digest(new)==newhash
               (root/f"{pid}-preview.diff").write_text("".join(difflib.unified_diff(old.splitlines(True),new.splitlines(True))))
               planned[pid]=(p,old,new)
