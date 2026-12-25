@@ -19,7 +19,7 @@ jobs:
           WP_SITE_URL: ${{ vars.WP_SITE_URL }}
           WP_USER: ${{ secrets.WP_USER }}
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
-          APPLY: 'false'
+          APPLY: 'true'
         run: |
           python - <<'PY'
           import os,json,hashlib,base64,re,urllib.request,urllib.parse,difflib,time
@@ -60,27 +60,36 @@ jobs:
               (root/f"{pid}-preview.diff").write_text("".join(difflib.unified_diff(old.splitlines(True),new.splitlines(True))))
               planned[pid]=(p,old,new)
               print("PREVIEW_OK",pid,modified,oldhash,newhash,flush=True)
-          if os.getenv("APPLY")!="true":
+          if os.getenv("APPLY")!="true" or os.getenv("GITHUB_EVENT_NAME")!="push":
               print("READ_ONLY"); raise SystemExit(0)
           # The separately verified preview artifact contains the exact same raw hashes and full originals.
           for pid,(p,old,new) in planned.items():
               cur=api(pid)
               assert cur["modified"]==p["modified"] and cur["content"]["raw"]==old and cur["status"]=="publish" and cur["slug"]==p["slug"]
-              out=api(pid,new); save(f"{pid}-write.json",out)
-              check=api(pid); save(f"{pid}-verified.json",check)
-              assert check["content"]["raw"]==new and check["status"]==p["status"] and check["slug"]==p["slug"] and check["featured_media"]==p["featured_media"]
-              link=check["link"]
-              assert urllib.parse.urlparse(link).hostname in ("taxonguru.com","www.taxonguru.com")
-              seen=False
-              for attempt in range(3):
-                  req=urllib.request.Request(link+("&" if "?" in link else "?")+"editorial_check="+str(time.time_ns()),headers={"User-Agent":"TaxonGuruEditorial/1","Cache-Control":"no-cache"})
-                  with urllib.request.urlopen(req,timeout=60) as r:
-                      rendered=r.read().decode("utf-8",errors="replace")
-                      seen=r.status==200 and "10.1371/journal.pbio.2006607" in rendered and "PMC4521055" in rendered and "labconscious.com/green-lab-tips/recombinant-endotoxin-testing" not in rendered
-                  if seen: break
-                  time.sleep(5)
-              assert seen, f"PUBLIC_VERIFICATION_FAILED {pid}"
-              print("LIVE_UPDATED_AND_VERIFIED",pid,check["modified"],digest(new),flush=True)
+              try:
+                  out=api(pid,new); save(f"{pid}-write.json",out)
+                  check=api(pid); save(f"{pid}-verified.json",check)
+                  assert check["content"]["raw"]==new and check["status"]==p["status"] and check["slug"]==p["slug"] and check["featured_media"]==p["featured_media"]
+                  link=check["link"]
+                  assert urllib.parse.urlparse(link).hostname in ("taxonguru.com","www.taxonguru.com")
+                  seen=False
+                  for attempt in range(3):
+                      req=urllib.request.Request(link+("&" if "?" in link else "?")+"editorial_check="+str(time.time_ns()),headers={"User-Agent":"TaxonGuruEditorial/1","Cache-Control":"no-cache"})
+                      with urllib.request.urlopen(req,timeout=60) as r:
+                          rendered=r.read().decode("utf-8",errors="replace")
+                          seen=r.status==200 and "10.1371/journal.pbio.2006607" in rendered and "PMC4521055" in rendered and "labconscious.com/green-lab-tips/recombinant-endotoxin-testing" not in rendered
+                      if seen: break
+                      time.sleep(5)
+                  assert seen, f"PUBLIC_VERIFICATION_FAILED {pid}"
+                  print("LIVE_UPDATED_AND_VERIFIED",pid,check["modified"],digest(new),flush=True)
+              except Exception:
+                  after=api(pid)
+                  if after["content"]["raw"]==new and after["status"]=="publish" and after["slug"]==p["slug"]:
+                      api(pid,old)
+                      restored=api(pid); save(f"{pid}-rollback.json",restored)
+                      assert restored["content"]["raw"]==old
+                      print("ROLLED_BACK",pid,flush=True)
+                  raise
           PY
       - uses: actions/upload-artifact@v4
         if: always()
