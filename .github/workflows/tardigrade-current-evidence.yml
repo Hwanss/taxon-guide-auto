@@ -1,9 +1,6 @@
 name: TaxonGuru tardigrade current evidence backup
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/tardigrade-current-evidence.yml']
 permissions:
   contents: read
 jobs:
