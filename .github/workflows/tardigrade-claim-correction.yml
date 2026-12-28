@@ -1,0 +1,95 @@
+name: TaxonGuru tardigrade source and claim correction
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/tardigrade-claim-correction.yml']
+concurrency:
+  group: taxonguru-adsense-recovery
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  correction:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Exact original backup and bounded scientific corrections
+        env:
+          WP_SITE_URL: ${{ vars.WP_SITE_URL }}
+          WP_USER: ${{ secrets.WP_USER }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+          APPLY: 'false'
+        run: |
+          python - <<'PY'
+          import os,json,hashlib,base64,re,urllib.request,urllib.parse,difflib,time,html
+          from pathlib import Path
+          site=(os.getenv("WP_SITE_URL") or "https://taxonguru.com").rstrip("/")
+          assert urllib.parse.urlparse(site).hostname in ("taxonguru.com","www.taxonguru.com") and site.startswith("https://")
+          auth=base64.b64encode((os.environ["WP_USER"]+":"+os.environ["WP_APP_PASSWORD"]).encode()).decode()
+          root=Path("evidence");root.mkdir(exist_ok=True)
+          expected={154:("2026-11-07T16:03:43","echiniscus-testudo-tardigrade","5c11f75b4a11b1415cb5ab787819b436f20432725ccd7e11e483b52cf5fd4ef5","1c202e49629dde8358111905e34969796bd40c766c21f5559b66b0f08c74ec39"),739:("2026-11-07T16:03:45","echiniscus-testudo-armored-turtle-water-bear","729e5e089372e4de26048d2c39e38291a9cdbdac46c902b577025aa3d3efc95d","a71c2fb0b15148188e8910434b07caf78219cf25057843ec2bfe6938ef7d99d9")}
+          reps=json.loads("{\"154\":[[\"같은 환경에 있는 종 사이에도 차이가 나타났습니다.\",\"240일 건면 후 두 거북곰벌레 집단에서 움직임을 보인 개체는 합계 3마리였고, 완전한 활동을 회복한 개체는 없었습니다. 생존 징후와 정상 활동의 회복은 구분해야 합니다.\"],[\"건면 상태의 거북곰벌레는 수용성 단백질 변형 및 항산화 메커니즘을 가동하여 극단적인 환경에서도 세포 손상을 방지하며 생존을 이어갑니다 <sup><a href=\\\"#ref-3\\\">[3]</a></sup>, <sup><a href=\\\"#ref-8\\\">[8]</a></sup>. 즉, 무적에 가까운 생존 능력은 상시 유지되는 것이 아니라 건조 환경에 대응하여 툰 상태로 변신했을 때 발휘되는 특수 생존 전략입니다 <sup><a href=\\\"#ref-3\\\">[3]</a></sup>, <sup><a href=\\\"#ref-8\\\">[8]</a></sup>.\",\"건면 상태의 생존에는 여러 생화학적 기작이 관여할 것으로 보입니다. 2021년 거북곰벌레 연구에서 발견한 EtAHS 유전자는 수분이 충분할 때와 툰 상태에서 모두 높게 발현되었습니다 <sup><a href=\\\"#ref-1\\\">[1]</a></sup>. 단백질이 건조할 때만 갑자기 작동한다거나 모든 세포 손상을 막는다고 단정할 수는 없습니다. 특히 긴 건조 기간에는 생존과 정상 활동으로의 복귀가 제한될 수 있습니다.\"],[\"대신 이들은 독립적인 수렴 진화를 통해 자신만의 고유한 열가용성 보호 단백질군을 만들어냈습니다 <sup><a href=\\\"#ref-3\\\">[3]</a></sup>, <sup><a href=\\\"#ref-8\\\">[8]</a></sup>.\",\"대신 연구진은 새로운 열가용성 EtAHS 단백질 계열을 확인하고, 진곰벌레와 유사하지만 별개의 계통에서 형성되었을 가능성을 제시했습니다 <sup><a href=\\\"#ref-1\\\">[1]</a></sup>.\"],[\"건조 환경에 노출되면 EtAHS 단백질의 구조가 알파-헬릭스(alpha-helix) 형태로 전환되면서 완진동물의 세포 내부 구조가 무너지지 않도록 지탱하고 보호합니다 <sup><a href=\\\"#ref-3\\\">[3]</a></sup>, <sup><a href=\\\"#ref-8\\\">[8]</a></sup>. 이는 완진동물문 안에서도 서로 다른 강(Class)이 각기 다른 생화학적 도구를 독립적으로 진화시켜 극한 환경에 적응했음을 증명하는 중요한 연구 결과입니다 <sup><a href=\\\"#ref-3\\\">[3]</a></sup>, <sup><a href=\\\"#ref-8\\\">[8]</a></sup>.\",\"시험관 실험에서 수분 함량 감소에 따라 EtAHS의 일부 구조가 알파 나선 형태로 변화했습니다 <sup><a href=\\\"#ref-1\\\">[1]</a></sup>. 이 결과는 건면에 관여할 수 있는 분자적 단서이지만, 살아 있는 개체에서 세포를 지탱하는 작용을 직접 입증하거나 수렴 진화를 확정한 결과는 아닙니다.\"],[\"단정생식(의무적 무성생식) 생태를 가집니다\",\"단위생식(수정 없이 자손을 만드는 번식 방식)을 하는 것으로 연구되었습니다\"],[\"암컷은 수컷과의 교미 없이 자신의 유전자를 그대로 복제한 알을 낳습니다 <sup><a href=\\\"#ref-4\\\">[4]</a></sup>, <sup><a href=\\\"#ref-9\\\">[9]</a></sup>. 특히 허물을 벗는 과정에서 남겨지는 자신의 탈피각(exuvia) 내부에 알을 산란하여 안전하게 보호하는 독특한 전략을 사용합니다 <sup><a href=\\\"#ref-4\\\">[4]</a></sup>, <sup><a href=\\\"#ref-9\\\">[9]</a></sup>.\",\"암컷은 수컷의 수정 없이 알을 만들 수 있습니다. 다만 2013년 덴마크의 세 채집지에서 개별 개체를 비교한 연구는 미토콘드리아 COI 유전자의 서로 다른 하플로타입 10개를 보고했습니다 <sup><a href=\\\"#ref-4\\\">[4]</a></sup>. 단위생식은 모든 개체의 유전체가 완전히 동일함을 뜻하지 않습니다. 이란의 현장 연구에서도 탈피각 내부에 알을 낳는 모습이 관찰되었습니다 <sup><a href=\\\"#ref-9\\\">[9]</a></sup>.\"],[\"호주 대륙과 남극 대륙의 자연 환경 야외 조사 데이터에서는 거북곰벌레의 공식적인 출현 기록이 보고된 바 없습니다\",\"호주와 남극의 출현 여부는 이 글에서 검토한 자료만으로 단정할 수 없습니다\"],[\"현재 세계자연보전연맹(IUCN) 적색목록에서 거북곰벌레의 보존 상태는 평가불가(Not Assessed, NE) 단계로 지정되어 있습니다. 또한 연구실 내부에서 지속적인 인공 배양 조건이 확립되어 있지 않아\",\"이 종의 IUCN 적색목록 공식 보전 등급은 여기에서 확인하지 못했습니다. 미평가(NE)는 멸종 위험이 낮다는 뜻이 아닙니다. 2021년 다중옴믹스 연구 당시에는 장기 인공 배양 조건이 확립되지 않아\"],[\"첫째, 수분이 소실되는 위기 상황에서 거북곰벌레는 EtAHS 단백질을 가동시켜 몸을 오므린 '툰' 상태로 전환되어 가사 상태에서 장기간 버텨냅니다 <sup><a href=\\\"#ref-3\\\">[3]</a></sup>, <sup><a href=\\\"#ref-8\\\">[8]</a></sup>. 둘째, 이후 수분이 다시 공급되어 깨어났을 때, 짝짓기할 수컷을 찾아 헤맬 필요 없이 단 한 마리의 암컷만으로도 즉시 유전자 복제 알을 탈피각 내에 산란해 개체군을 복원할 수 있습니다 <sup><a href=\\\"#ref-4\\\">[4]</a></sup>, <sup><a href=\\\"#ref-9\\\">[9]</a></sup>.\",\"첫째, 건조 시 툰 상태로 전환하는 개체에서 EtAHS는 건면에 관여할 가능성이 있는 단백질입니다 <sup><a href=\\\"#ref-1\\\">[1]</a></sup>, <sup><a href=\\\"#ref-3\\\">[3]</a></sup>. 둘째, 생존한 암컷의 단위생식은 짝을 찾지 않고도 번식할 수 있다는 잠재적 이점을 제공합니다 <sup><a href=\\\"#ref-4\\\">[4]</a></sup>, <sup><a href=\\\"#ref-9\\\">[9]</a></sup>. 그러나 수분 공급 직후 반드시 산란하거나 개체군이 회복된다는 실험 결과는 아닙니다.\"],[\"즉, 독립 진화된 보호 단백질(EtAHS)을 통한 극단적 환경 견디기와, 수컷이 필요 없는 단정생식(의무적 무성생식)이라는 두 가지 검증된 형질의 결합은 수분이 주어졌다 마르기를 반복하는 이끼 미세 서식지에서 거북곰벌레가 사멸하지 않고 개체군을 지속할 수 있게 만드는 결정적 비결이 됩니다\",\"두 특성이 반복되는 건조와 습윤 환경에서 개체군 유지에 함께 도움을 줄 가능성이 있지만, 그 결합 효과를 직접 측정한 연구는 아직 이 글에서 확인하지 못했습니다\"]],\"739\":[[\"Species and habitats differed in their anhydrobiotic performance; longer dry periods required longer recovery.\",\"The two tested E. testudo populations yielded only three individuals showing movement after 240 days in the tun state; none resumed full activity. A first movement is not the same endpoint as full recovery.\"],[\"Its extraordinary stress tolerance activates only when environmental drying forces the animal into a state of suspended animation called anhydrobiosis, or \\\"life without water\\\"\",\"Its desiccation tolerance is associated with anhydrobiosis, a dormant state induced by water loss; this does not imply that all stress resistance is switched on only during drying\"],[\"For years, scientists assumed that all tardigrade species relied on the exact same molecular mechanism to shield their cells from severe desiccation <sup><a href=\\\"#ref-8\\\">[8]</a></sup>.\",\"Much of the early molecular work on desiccation in tardigrades focused on laboratory model species <sup><a href=\\\"#ref-1\\\">[1]</a></sup>.\"],[\"Instead, this species independently evolved its own unique family of heat-soluble protective molecules named <em>Echiniscus testudo</em> Abundant Heat-Soluble (EtAHS) proteins <sup><a href=\\\"#ref-3\\\">[3]</a></sup><sup><a href=\\\"#ref-8\\\">[8]</a></sup>.\",\"The study identified abundant heat-soluble protein families called EtAHS and proposed that their similarities to proteins in other tardigrades could reflect convergent evolution <sup><a href=\\\"#ref-1\\\">[1]</a></sup>.\"],[\"How do these unique EtAHS proteins protect cellular machinery during dehydration? When the animal loses water and enters the tun state, unstructured EtAHS proteins rapidly transform into organized alpha-helical structures <sup><a href=\\\"#ref-3\\\">[3]</a></sup><sup><a href=\\\"#ref-8\\\">[8]</a></sup>. These alpha-helices form a protective molecular matrix that stabilizes cellular membranes and prevents essential internal proteins from misfolding or clumping together <sup><a href=\\\"#ref-3\\\">[3]</a></sup><sup><a href=\\\"#ref-8\\\">[8]</a></sup>. Working alongside specialized antioxidant systems, EtAHS keeps delicate cell structures intact until moisture returns <sup><a href=\\\"#ref-3\\\">[3]</a></sup><sup><a href=\\\"#ref-8\\\">[8]</a></sup>. This discovery proves that cryptobiotic desiccation tolerance evolved through convergent evolution—different tardigrade lineages inventing separate molecular weapons to solve the exact same survival challenge <sup><a href=\\\"#ref-3\\\">[3]</a></sup><sup><a href=\\\"#ref-8\\\">[8]</a></sup>.\",\"What do we actually know about EtAHS? The genes were already highly expressed in both hydrated and tun states; purified protein showed a shift toward alpha-helical structure when water was reduced in vitro <sup><a href=\\\"#ref-1\\\">[1]</a></sup>. These findings suggest a candidate mechanism, but the study did not directly establish that EtAHS forms a protective matrix in the entire animal or prevents every kind of cellular damage. Convergence is an interpretation supported by the observed similarities, not a demonstrated universal mechanism.\"],[\"Every mature female lays unfertilized eggs that carry exact copies of her own genetic material\",\"A 2013 study of individuals from three Danish sites identified ten mitochondrial COI haplotypes; asexual reproduction does not imply genetic identity across the population\"],[\"she lays her cloned eggs directly inside this shed exuvia\",\"a field study documented females laying eggs inside the shed exuvia\"],[\"The rigid outer plating of the exuvia serves as a protective nursery, guarding the developing embryos from environmental hazards until they hatch and step out on four pairs of clawed lobopod legs\",\"The cast-off cuticle may shelter the eggs, but the field observations alone do not quantify its protective effect\"],[\"real-world survey datasets show that <em>Echiniscus testudo</em> has never been recorded in Australia or Antarctica\",\"the sources examined here do not establish a complete record for Australia or Antarctica\"],[\"Relying on obligate parthenogenesis so a single surviving female can rebuild an entire colony without seeking a mate\",\"A surviving female may reproduce without finding a mate, but this does not establish how quickly an entire population recovers\"],[\"Deploying EtAHS proteins that convert into alpha-helical matrices to shield cellular components during complete dehydration\",\"EtAHS protein structure changes observed in vitro provide clues to desiccation tolerance; whole-animal protection still requires direct testing\"],[\"researchers have not established successful long-term artificial culture conditions for <em>Echiniscus testudo</em> in laboratory settings\",\"the 2021 multiomics study reported that <em>Echiniscus testudo</em> had not been successfully maintained in long-term laboratory culture\"],[\"Furthermore, its global conservation status is currently categorized as Not Assessed (NE), leaving its wild population trends unmonitored.\",\"An official IUCN status for this species was not verified here; lack of an assessment is not evidence of low extinction risk or of absent population monitoring.\"],[\"Within minutes, its specialized EtAHS molecular matrix relaxes, its body rehydrates, and the tiny animal extends its four pairs of clawed lobopod legs from beneath its turtle-like armor\",\"Some individuals resume movement after rehydration, while others do not recover; the timing depends in part on the duration and conditions of drying\"]]}")
+          def digest(x):return hashlib.sha256(x.encode()).hexdigest()
+          def api(pid,raw=None):
+           data=None if raw is None else json.dumps({"content":raw},ensure_ascii=False).encode()
+           url=f"{site}/wp-json/wp/v2/posts/{pid}?context=edit"
+           req=urllib.request.Request(url,data=data,headers={"Authorization":"Basic "+auth,"Content-Type":"application/json","User-Agent":"TaxonGuruEditorial/1"},method="GET" if data is None else "POST")
+           with urllib.request.urlopen(req,timeout=90) as r:return json.load(r)
+          def save(name,p):(root/name).write_text(json.dumps(p,ensure_ascii=False,indent=2))
+          def transform(pid,old):
+           s=old
+           for a,b in reps[str(pid)]:
+            assert s.count(a)==1,(pid,a[:100],s.count(a));s=s.replace(a,b,1)
+           marker='<li id="ref-9">';pat=re.compile(re.escape(marker)+r".*?</li>",re.S)
+           m=pat.findall(s);assert len(m)==1 and "steme.org/post/parthenogenesis-in-animals" in m[0]
+           lang="확인일" if pid==154 else "accessed"
+           val=f'{marker}<a href="https://ijab.um.ac.ir/article_29705_ada0d58bae5f460ff2d19e37c3ee13cb.pdf" target="_blank" rel="noopener noreferrer">Molavi et al. (2018): Iranian field records</a> — {lang} 2026-12-28</li>'
+           s=pat.sub(lambda _:val,s)
+           assert re.findall(r"<img\b[^>]*>",old)==re.findall(r"<img\b[^>]*>",s)
+           assert re.findall(r'id="ref-\d+"',old)==re.findall(r'id="ref-\d+"',s)
+           return s
+          planned={}
+          for pid,(modified,slug,oldhash,newhash) in expected.items():
+           post=api(pid);save(f"{pid}-original.json",post)
+           raw=post["content"]["raw"]
+           assert post["id"]==pid and post["status"]=="publish" and post["slug"]==slug
+           if digest(raw)==newhash and os.getenv("APPLY")!="true":
+            print("ALREADY_APPLIED",pid,newhash,flush=True);continue
+           assert (post["modified"],digest(raw))==(modified,oldhash)
+           new=transform(pid,raw);assert digest(new)==newhash
+           (root/f"{pid}-preview.diff").write_text("".join(difflib.unified_diff(raw.splitlines(True),new.splitlines(True))))
+           planned[pid]=(post,raw,new);print("PREVIEW_OK",pid,modified,oldhash,newhash,flush=True)
+          if os.getenv("APPLY")!="true" or os.getenv("GITHUB_EVENT_NAME")!="push":raise SystemExit(0)
+          assert len(planned)==2
+          for pid,(post,old,new) in planned.items():
+           current=api(pid);assert (current["modified"],current["content"]["raw"],current["status"],current["slug"],current["featured_media"])==(post["modified"],old,"publish",post["slug"],post["featured_media"])
+           try:
+            save(f"{pid}-write.json",api(pid,new));check=api(pid);save(f"{pid}-verified.json",check)
+            assert (check["content"]["raw"],check["status"],check["slug"],check["featured_media"],check["title"]["raw"])==(new,"publish",post["slug"],post["featured_media"],post["title"]["raw"])
+            link=check["link"];assert urllib.parse.urlparse(link).hostname in ("taxonguru.com","www.taxonguru.com")
+            seen=False
+            for attempt in range(3):
+             req=urllib.request.Request(link+("?editorial_check="+str(time.time_ns())),headers={"User-Agent":"TaxonGuruEditorial/1","Cache-Control":"no-cache"})
+             with urllib.request.urlopen(req,timeout=60) as r:
+              body=html.unescape(r.read().decode("utf-8",errors="replace"))
+              marker="완전한 활동을 회복한 개체는 없었습니다" if pid==154 else "none resumed full activity"
+              seen=r.status==200 and marker in body and "ijab.um.ac.ir/article_29705_ada0d58bae5f460ff2d19e37c3ee13cb.pdf" in body and "steme.org/post/parthenogenesis-in-animals" not in body
+             if seen:break
+             time.sleep(5)
+            assert seen,f"PUBLIC_VERIFICATION_FAILED {pid}"
+            print("LIVE_UPDATED_AND_VERIFIED",pid,check["modified"],digest(new),flush=True)
+           except Exception:
+            now=api(pid)
+            if (now["content"]["raw"],now["status"],now["slug"])==(new,"publish",post["slug"]):
+             api(pid,old);restored=api(pid);save(f"{pid}-rollback.json",restored);assert restored["content"]["raw"]==old
+             print("ROLLED_BACK",pid,flush=True)
+            raise
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tardigrade-claim-correction-${{ github.run_number }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 90
