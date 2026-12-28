@@ -1,0 +1,40 @@
+name: TaxonGuru tardigrade current evidence backup
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/tardigrade-current-evidence.yml']
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fetch exact published originals without writing
+        env:
+          WP_SITE_URL: ${{ vars.WP_SITE_URL }}
+          WP_USER: ${{ secrets.WP_USER }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+        run: |
+          mkdir -p evidence
+          python - <<'PY'
+          import os, json, urllib.request, urllib.parse, base64, hashlib
+          from pathlib import Path
+          site=(os.getenv('WP_SITE_URL') or 'https://taxonguru.com').rstrip('/')
+          assert urllib.parse.urlparse(site).scheme=='https' and urllib.parse.urlparse(site).hostname in ('taxonguru.com','www.taxonguru.com')
+          auth=base64.b64encode((os.environ['WP_USER']+':'+os.environ['WP_APP_PASSWORD']).encode()).decode()
+          for pid in (154,739):
+              req=urllib.request.Request(f'{site}/wp-json/wp/v2/posts/{pid}?context=edit',headers={'Authorization':'Basic '+auth,'User-Agent':'TaxonGuruEvidence/1'})
+              with urllib.request.urlopen(req,timeout=60) as r: p=json.load(r)
+              assert p['id']==pid and p['status']=='publish' and p['content']['raw']
+              Path(f'evidence/{pid}.json').write_text(json.dumps(p,ensure_ascii=False,indent=2))
+              print(json.dumps({'id':pid,'modified':p['modified'],'slug':p['slug'],'raw_sha256':hashlib.sha256(p['content']['raw'].encode()).hexdigest()}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tardigrade-current-originals
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 90
